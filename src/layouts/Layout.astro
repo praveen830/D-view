@@ -172,31 +172,40 @@ const faqSchema = faqs && faqs.length > 0 ? {
       gtag('config', 'AW-18513376665');
     </script>
 
-    <!-- Google Ads Click to Call Conversion Tracking -->
+    <!-- Google Ads Call & WhatsApp Conversion Tracking -->
     <script is:inline>
       (function () {
-        var CONVERSION_ID = 'AW-18513376665/rhX5CP6v9a8dEJnr7vtE';
-        var lastFired = 0;
+        var CALL_CONVERSION_ID = 'AW-1851337665/k9zBCKvCxsIdEJnr7vtE';
+        var WHATSAPP_CONVERSION_ID = 'AW-1851337665/sj4MCK7CxsIdEJnr7vtE';
 
-        function gtag_report_conversion(url) {
-          var now = Date.now();
+        var lastCallFired = 0;
+        var lastWhatsAppFired = 0;
+
+        function trackAndNavigate(conversionId, url, isBlank, targetWindow) {
           var navigated = false;
 
-          var openDialer = function () {
-            if (!navigated) {
-              navigated = true;
-              if (typeof url !== 'undefined' && url) {
-                window.location.href = url;
+          var navigate = function () {
+            if (navigated) return;
+            navigated = true;
+
+            if (!url) return;
+
+            if (isBlank) {
+              if (targetWindow && !targetWindow.closed) {
+                try {
+                  targetWindow.location.href = url;
+                  return;
+                } catch (_) {}
               }
+              // Fallback to current tab if popup window was blocked or unavailable
+              window.location.href = url;
+            } else {
+              window.location.href = url;
             }
           };
 
-          // Debounce rapid double-taps within 1.5s while still allowing dialer
-          if (now - lastFired < 1500) {
-            openDialer();
-            return false;
-          }
-          lastFired = now;
+          // 600ms safety callback timeout before navigating
+          var safetyTimer = setTimeout(navigate, 600);
 
           var gtagFn = (typeof gtag === 'function')
             ? gtag
@@ -205,33 +214,108 @@ const faqSchema = faqs && faqs.length > 0 ? {
               : null;
 
           if (gtagFn) {
-            // Fallback timer ensures dialer opens within 600ms if network/adblocker stalls callback
-            setTimeout(openDialer, 600);
-            gtagFn('event', 'conversion', {
-              'send_to': CONVERSION_ID,
-              'value': 1.0,
-              'currency': 'INR',
-              'transport_type': 'beacon',
-              'event_callback': openDialer
-            });
+            try {
+              gtagFn('event', 'conversion', {
+                'send_to': conversionId,
+                'value': 1.0,
+                'currency': 'INR',
+                'transport_type': 'beacon',
+                'event_callback': function () {
+                  clearTimeout(safetyTimer);
+                  navigate();
+                }
+              });
+            } catch (_) {
+              clearTimeout(safetyTimer);
+              navigate();
+            }
           } else {
-            openDialer();
+            clearTimeout(safetyTimer);
+            navigate();
+          }
+        }
+
+        function gtag_report_conversion(url) {
+          if (!url) return false;
+          if (url.indexOf('wa.me') !== -1 || url.indexOf('api.whatsapp.com') !== -1 || url.indexOf('whatsapp://') === 0) {
+            trackAndNavigate(WHATSAPP_CONVERSION_ID, url, true, null);
+          } else {
+            trackAndNavigate(CALL_CONVERSION_ID, url, false, null);
           }
           return false;
         }
 
-        window.gtag_report_conversion = gtag_report_conversion;
+        function gtag_report_call_conversion(url) {
+          trackAndNavigate(CALL_CONVERSION_ID, url || 'tel:+916281620716', false, null);
+          return false;
+        }
 
-        // Global delegated listener for all static & dynamic <a href="tel:..."> links
+        function gtag_report_whatsapp_conversion(url, targetWindow) {
+          trackAndNavigate(WHATSAPP_CONVERSION_ID, url || 'https://wa.me/916281620716', true, targetWindow || null);
+          return false;
+        }
+
+        window.gtag_report_conversion = gtag_report_conversion;
+        window.gtag_report_call_conversion = gtag_report_call_conversion;
+        window.gtag_report_whatsapp_conversion = gtag_report_whatsapp_conversion;
+
+        // Clean event delegation for Call ('tel:') and WhatsApp ('wa.me' / 'api.whatsapp.com') links
         if (typeof document !== 'undefined' && document && document.addEventListener) {
           document.addEventListener('click', function (e) {
-            var anchor = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
-            if (anchor && !e.defaultPrevented) {
-              var href = anchor.getAttribute('href');
-              if (href) {
+            var anchor = e.target && e.target.closest ? e.target.closest('a') : null;
+            if (!anchor || e.defaultPrevented) return;
+
+            var href = anchor.getAttribute('href') || anchor.href || '';
+            if (!href) return;
+
+            var isCall = href.indexOf('tel:') === 0;
+            var isWhatsApp = href.indexOf('wa.me') !== -1 ||
+                             href.indexOf('api.whatsapp.com') !== -1 ||
+                             href.indexOf('whatsapp://') === 0;
+
+            if (!isCall && !isWhatsApp) return;
+
+            var now = Date.now();
+
+            if (isCall) {
+              // 1.5s debounce so rapid double-clicks fire only once
+              if (now - lastCallFired < 1500) {
                 e.preventDefault();
-                gtag_report_conversion(href);
+                window.location.href = href;
+                return;
               }
+              lastCallFired = now;
+              e.preventDefault();
+              trackAndNavigate(CALL_CONVERSION_ID, href, false, null);
+              return;
+            }
+
+            if (isWhatsApp) {
+              // 1.5s debounce so rapid double-clicks fire only once
+              if (now - lastWhatsAppFired < 1500) {
+                e.preventDefault();
+                return;
+              }
+              lastWhatsAppFired = now;
+
+              var targetAttr = (anchor.getAttribute('target') || '').toLowerCase();
+              var isBlank = targetAttr === '_blank';
+
+              // Synchronously open a new blank tab during user activation gesture
+              // to prevent popup blocking on target="_blank" links before the 600ms async callback
+              var targetWindow = null;
+              if (isBlank) {
+                try {
+                  targetWindow = window.open('', '_blank');
+                  if (targetWindow) {
+                    try { targetWindow.opener = null; } catch (_) {}
+                  }
+                } catch (_) {}
+              }
+
+              e.preventDefault();
+              trackAndNavigate(WHATSAPP_CONVERSION_ID, href, isBlank, targetWindow);
+              return;
             }
           }, false);
         }
