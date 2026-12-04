@@ -6,8 +6,8 @@ export interface BeforeAfterSliderProps {
 }
 
 export default function BeforeAfterSlider({
-  beforeImage = '/images/balcony-before.jpg',
-  afterImage = '/images/balcony-after.jpg',
+  beforeImage = '/images/balcony-before.webp',
+  afterImage = '/images/balcony-after.webp',
 }: BeforeAfterSliderProps) {
   const [sliderPos, setSliderPos] = useState<number>(50);
   const [containerWidth, setContainerWidth] = useState<number>(0);
@@ -186,8 +186,8 @@ export default function BeforeAfterSlider({
           decoding="async"
           onError={(e) => {
             const target = e.currentTarget;
-            if (!target.src.endsWith('/images/balcony-after.jpg')) {
-              target.src = '/images/balcony-after.jpg';
+            if (!target.src.endsWith('/images/balcony-after.webp')) {
+              target.src = '/images/balcony-after.webp';
             }
           }}
         />
@@ -210,8 +210,8 @@ export default function BeforeAfterSlider({
             decoding="async"
             onError={(e) => {
               const target = e.currentTarget;
-              if (!target.src.endsWith('/images/balcony-before.jpg')) {
-                target.src = '/images/balcony-before.jpg';
+              if (!target.src.endsWith('/images/balcony-before.webp')) {
+                target.src = '/images/balcony-before.webp';
               }
             }}
           />

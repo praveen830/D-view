@@ -1,4 +1,7 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
+
 interface Props {
   src: string;
   alt: string;
@@ -24,12 +27,30 @@ const {
   priority = false,
   loading,
   fetchpriority,
-  fallbackSrc = '/images/visakhapatnam-hero.jpg',
+  sizes = '(max-width: 640px) 95vw, 512px',
+  fallbackSrc = '/images/visakhapatnam-hero.webp',
   class: className = '',
   imageClass = '',
 } = Astro.props;
 
+const publicDir = path.join(process.cwd(), 'public');
 const cleanSrc = src.split('?')[0];
+const basePath = cleanSrc.replace(/\.(jpg|jpeg|png|webp)$/i, '');
+const hasPublicFile = (relPath: string) => fs.existsSync(path.join(publicDir, relPath.replace(/^\/+/, '')));
+
+const webpFull = hasPublicFile(`${basePath}.webp`) ? `${basePath}.webp` : cleanSrc;
+const webp480 = hasPublicFile(`${basePath}-480w.webp`) ? `${basePath}-480w.webp` : null;
+const webp800 = hasPublicFile(`${basePath}-800w.webp`) ? `${basePath}-800w.webp` : null;
+const webp1200 = hasPublicFile(`${basePath}-1200w.webp`) ? `${basePath}-1200w.webp` : null;
+
+const srcSetParts = [
+  webp480 ? `${webp480} 480w` : null,
+  webp800 ? `${webp800} 800w` : null,
+  webp1200 ? `${webp1200} 1200w` : (webpFull.endsWith('.webp') ? `${webpFull} 1200w` : null),
+].filter(Boolean);
+
+const webpSrcSet = srcSetParts.length > 0 ? srcSetParts.join(', ') : undefined;
+const resolvedFallback = fallbackSrc.replace(/\.(jpg|jpeg|png)$/i, '.webp');
 const effectiveLoading = loading || (priority ? 'eager' : 'lazy');
 const effectiveFetchPriority = fetchpriority || (priority ? 'high' : 'low');
 const formattedAspect = aspectRatio ? aspectRatio.replace(':', ' / ') : undefined;
@@ -39,9 +60,10 @@ const formattedAspect = aspectRatio ? aspectRatio.replace(':', ' / ') : undefine
   class={`relative overflow-hidden ${className}`}
   style={formattedAspect ? `aspect-ratio: ${formattedAspect};` : undefined}
 >
-  <!-- Original high-resolution asset (min 1200px) loaded directly without downscaling or blurring -->
   <img
-    src={cleanSrc}
+    src={webpFull}
+    srcset={webpSrcSet}
+    sizes={webpSrcSet ? sizes : undefined}
     alt={alt}
     width={width}
     height={height}
@@ -50,6 +72,6 @@ const formattedAspect = aspectRatio ? aspectRatio.replace(':', ' / ') : undefine
     fetchpriority={effectiveFetchPriority}
     class={`w-full h-full object-cover ${imageClass}`}
     style="image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges;"
-    onerror={`this.onerror=null; this.src='${fallbackSrc}';`}
+    onerror={`this.onerror=null; this.removeAttribute('srcset'); this.src='${resolvedFallback}';`}
   />
 </div>

@@ -40,9 +40,20 @@ const { location, slug } = Astro.props;
 const cityName = location.cityName || location.name;
 const heroImage = location.heroImage;
 const heroPoster = location.heroPosterImage || location.heroImage;
+const heroBase = heroPoster.split('?')[0].replace(/\.(jpg|jpeg|png|webp)$/i, '');
+const heroWebp = `${heroBase}.webp`;
+const heroPreloadSrcSet = `${heroBase}-480w.webp 480w, ${heroBase}-800w.webp 800w, ${heroBase}-1200w.webp 1200w`;
 const subLocalities = location.subLocalities || [];
 // Multiple aliases render identical content: identify one canonical city URL.
 const primaryCitySlug = location.slug === 'vijayawada-amaravati' ? 'vijayawada' : location.slug;
+const isVijayawada = location.slug === 'vijayawada-amaravati';
+const whatsappQuoteMessage = isVijayawada
+  ? 'Hi D-VIEW Solutions, I want an invisible grill quote in Vijayawada'
+  : `Hello D-view invisible grills, I am interested in invisible safety grills for my balcony in ${cityName}. Please share details.`;
+const whatsappQuoteUrl = `https://wa.me/916281620716?text=${encodeURIComponent(whatsappQuoteMessage)}`;
+const freeVisitText = isVijayawada
+  ? 'Free Site Visit & Exact Measurement in Vijayawada'
+  : `Free Site Visit & Exact Measurement in ${cityName}`;
 ---
 
 <Layout
@@ -51,7 +62,10 @@ const primaryCitySlug = location.slug === 'vijayawada-amaravati' ? 'vijayawada' 
   canonicalUrl={`https://www.dviewsolutions.com/${primaryCitySlug}`}
   cityName={cityName}
   ogImage={heroImage}
-  preloadHeroImage={heroPoster}
+  preloadHeroImage={heroWebp}
+  preloadImageSrcSet={heroPreloadSrcSet}
+  preloadImageSizes="(max-width: 640px) 95vw, 512px"
+  whatsappMessage={whatsappQuoteMessage}
   keywords={location.keywords}
 >
   <main class="min-h-screen bg-white text-slate-900">
@@ -62,7 +76,9 @@ const primaryCitySlug = location.slug === 'vijayawada-amaravati' ? 'vijayawada' 
         {/* Left: Brand Logo in a clean straight line */}
         <a href="/" class="flex items-center gap-2 sm:gap-3 group shrink-0">
           <img 
-            src="/images/d-view-logo-horizontal.png" 
+            src="/images/d-view-logo-horizontal-480w.webp"
+            srcset="/images/d-view-logo-horizontal-480w.webp 480w, /images/d-view-logo-horizontal.webp 1200w"
+            sizes="160px"
             alt="D-VIEW Invisible Grills & Safety Solutions" 
             width="160"
             height="40"
@@ -192,61 +208,66 @@ const primaryCitySlug = location.slug === 'vijayawada-amaravati' ? 'vijayawada' 
               sharpen={true}
             />
 
+            {/* SS-316 RUST-FREE WARRANTY BADGE (Top-Left, non-blocking) */}
+            <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+              <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-[#7CFF3A]/70 text-[10px] sm:text-xs font-extrabold text-[#7CFF3A] uppercase tracking-wider shadow-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#7CFF3A] shrink-0" aria-hidden="true"></span>
+                <span>SS-316 Rust-Free · 5-Year Warranty</span>
+              </span>
+            </div>
+
             {/* LOWER THIRD TIGHT GRADIENT & CONTENT ANCHORED AT THE VERY BOTTOM */}
-            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent pt-14 pb-3 sm:pb-4 px-3 sm:px-4 text-center z-10 flex flex-col justify-end">
+            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-16 pb-3 sm:pb-4 px-3 sm:px-5 text-center z-10 flex flex-col justify-end">
               
-              {/* Kicker: Small, neat, non-intrusive */}
-              <p class="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] text-[#7CFF3A] uppercase mb-0.5 drop-shadow">
-                {location.badge || `ARCHITECTURAL PROTECTION · ${cityName.toUpperCase()}`}
+              {/* Free Site Visit & Exact Measurement Callout */}
+              <p class="text-[10px] sm:text-xs font-extrabold tracking-wide text-[#7CFF3A] mb-1 drop-shadow">
+                {freeVisitText}
               </p>
 
-              {/* Primary Semantic H1: Compact, crisp, perfect mapping to Search Console */}
-              <h1 class="text-sm sm:text-base md:text-lg font-black text-white uppercase tracking-wide leading-tight mb-1 drop-shadow-md">
-                {location.heroHeadline || `INVISIBLE GRILLS IN ${cityName.toUpperCase()}`}
+              {/* Primary Semantic H1 */}
+              <h1 class="text-lg sm:text-2xl font-black text-white tracking-tight leading-tight mb-1.5 drop-shadow-md">
+                {location.heroHeadline || `Invisible Grills in ${cityName}`}
               </h1>
 
-              {/* Subhead Description: Little bit / compact */}
-              <p class="text-[10px] sm:text-xs text-slate-200/90 leading-tight mb-2.5 line-clamp-2 max-w-sm mx-auto drop-shadow">
+              {/* Subhead Description: Compact */}
+              <p class="text-[11px] sm:text-xs text-slate-200/95 leading-snug mb-3 line-clamp-2 max-w-md mx-auto drop-shadow">
                 {location.heroSubhead || `Slim stainless steel cables for balconies and windows in ${cityName} designed for uncompromised views, fresh air and child safety.`}
               </p>
 
-              {/* 3 SMALL BUTTONS IN ONE SINGLE LINE (Call Us, Free Visit, WhatsApp) */}
-              <div class="grid grid-cols-3 gap-1.5 sm:gap-2 w-full">
-                {/* 1. Call Us */}
+              {/* PROMINENT CALL NOW + WHATSAPP QUOTE BUTTONS */}
+              <div class="grid grid-cols-2 gap-2 w-full">
+                {/* 1. Call Now */}
                 <a
                   href="tel:+916281620716"
-                  class="inline-flex items-center justify-center gap-1 px-1.5 sm:px-2 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 hover:text-[#16A34A] border border-slate-200 text-[10px] sm:text-xs font-bold transition-all shadow-md text-center"
+                  class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-950 hover:text-[#16A34A] border border-white text-xs sm:text-sm font-extrabold transition-all shadow-lg text-center"
                 >
-                  <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#16A34A] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  <svg class="w-4 h-4 text-[#16A34A] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <span class="truncate">Call Us</span>
+                  <span>Call Now</span>
                 </a>
 
-                {/* 2. Free Visit */}
+                {/* 2. WhatsApp Quote */}
                 <a
-                  href={`/contact?city=${slug}#book-visit`}
-                  class="inline-flex items-center justify-center gap-1 px-1.5 sm:px-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 text-[10px] sm:text-xs font-bold transition-all shadow-md text-center"
-                >
-                  <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                  </svg>
-                  <span class="truncate">Free Visit</span>
-                </a>
-
-                {/* 3. WhatsApp */}
-                <a
-                  href={`https://wa.me/916281620716?text=${encodeURIComponent(`Hello D-view invisible grills, I am interested in invisible safety grills for my balcony in ${cityName}. Please share details.`)}`}
+                  href={whatsappQuoteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center gap-1 px-1.5 sm:px-2 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 hover:text-[#25D366] border border-slate-200 text-[10px] sm:text-xs font-bold transition-all shadow-md text-center"
+                  class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-xl bg-[#16A34A] hover:bg-emerald-600 text-white border border-emerald-400 text-xs sm:text-sm font-extrabold transition-all shadow-lg text-center"
                 >
-                  <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#25D366] fill-current flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg class="w-4 h-4 text-white fill-current flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
                   </svg>
-                  <span class="truncate">WhatsApp</span>
+                  <span>WhatsApp Quote</span>
                 </a>
               </div>
+
+              <a
+                href={`/contact?city=${slug}#book-visit`}
+                class="mt-2 inline-flex items-center justify-center gap-1 text-[10px] sm:text-xs font-semibold text-emerald-300 hover:text-white underline underline-offset-2 transition"
+              >
+                <span>Or Schedule Free Site Visit Online</span>
+                <span aria-hidden="true">→</span>
+              </a>
 
             </div>
           </div>
@@ -480,6 +501,6 @@ const primaryCitySlug = location.slug === 'vijayawada-amaravati' ? 'vijayawada' 
     </section>
 
     {/* LUXURY FOOTER WITH PERSONAL & COMPANY DETAILS */}
-    <Footer />
+    <Footer whatsappMessage={whatsappQuoteMessage} />
   </main>
 </Layout>

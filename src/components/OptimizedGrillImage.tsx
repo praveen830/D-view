@@ -19,7 +19,11 @@ export interface OptimizedGrillImageProps {
   onClick?: () => void;
 }
 
-export const VERIFIED_GRILL_FALLBACK = '/images/visakhapatnam-hero.jpg';
+export const VERIFIED_GRILL_FALLBACK = '/images/visakhapatnam-hero.webp';
+
+function toWebpUrl(url: string): string {
+  return url.split('?')[0].replace(/\.(jpg|jpeg|png)$/i, '.webp');
+}
 
 /**
  * Eagerly pre-fetches next slide images in the background so rapid sliding never stutters.
@@ -51,27 +55,31 @@ export default function OptimizedGrillImage({
   priority = false,
   loading,
   fetchPriority,
+  sizes,
   fallbackSrc = VERIFIED_GRILL_FALLBACK,
   objectFit = 'cover',
   style,
   onClick
 }: OptimizedGrillImageProps) {
-  const [currentSrc, setCurrentSrc] = useState(src);
+  const [currentSrc, setCurrentSrc] = useState(() => toWebpUrl(src));
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    setCurrentSrc(src);
+    setCurrentSrc(toWebpUrl(src));
     setHasError(false);
   }, [src]);
 
   const handleError = () => {
-    if (!hasError && currentSrc !== fallbackSrc) {
+    const webpFallback = toWebpUrl(fallbackSrc);
+    if (!hasError && currentSrc !== webpFallback) {
       setHasError(true);
-      setCurrentSrc(fallbackSrc);
+      setCurrentSrc(webpFallback);
     }
   };
 
-  const cleanSrc = currentSrc.split('?')[0];
+  const cleanSrc = toWebpUrl(currentSrc);
+  const src480 = cleanSrc.endsWith('.webp') ? cleanSrc.replace(/\.webp$/i, '-480w.webp') : undefined;
+  const webpSrcSet = !hasError && sizes && src480 ? `${src480} 480w, ${cleanSrc} 1200w` : undefined;
   const effectiveLoading = loading || (priority ? 'eager' : 'lazy');
   const effectiveFetchPriority = fetchPriority || (priority ? 'high' : 'low');
   const formattedAspect = aspectRatio ? aspectRatio.replace(':', ' / ') : undefined;
@@ -87,6 +95,8 @@ export default function OptimizedGrillImage({
     >
       <img
         src={cleanSrc}
+        srcSet={webpSrcSet}
+        sizes={webpSrcSet ? sizes : undefined}
         alt={alt}
         loading={effectiveLoading}
         decoding={priority ? 'sync' : 'async'}
